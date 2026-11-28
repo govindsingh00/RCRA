@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Requirement Change Impact & Risk Analyzer
 
 MCA capstone project. Enter a **public GitHub repository URL**, the **old requirement** and the **new requirement**.
@@ -89,3 +90,7 @@ Download the Tailwind v3 standalone CLI (`tailwindcss-windows-x64.exe`) and run 
 - Non-Python languages use pattern matching, not full parsers; dynamic imports/reflection may be missed.
 - Relationship and API matching is heuristic; inferred edges are marked as such.
 - Analyses run in a background thread of the development server (no task queue).
+=======
+# RCRA
+Requirement Change Risk Analyser is a web-based application that analyzes the impact of changes in software requirements. It identifies affected modules, estimates development time and cost, highlights potential risks, and helps developers understand how a requirement change may affect the existing project.
+>>>>>>> 41ce96e6835725612df6d49149c102fd55221f27
