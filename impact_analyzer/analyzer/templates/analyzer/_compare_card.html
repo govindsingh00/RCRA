@@ -1,0 +1,13 @@
+{% load analyzer_extras %}
+<div class="card">
+  <p class="stat-label">Analysis {{ label }} · {{ item.created_at|date:"d M Y, H:i" }}</p>
+  <h2 class="mt-1 text-lg font-semibold text-white"><a class="hover:text-indigo-300" href="{% url 'analyzer:result' item.pk %}">{{ item.repository_full_name }}</a></h2>
+  <p class="mt-2 text-sm text-slate-500 line-through">{{ item.old_requirement }}</p>
+  <p class="text-sm">{{ item.new_requirement }}</p>
+  <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
+    <div><dt class="stat-label">Risk</dt><dd class="mt-1"><span class="badge {{ item.risk.risk_level|level_badge }}">{{ item.risk.risk_level }} ({{ item.risk.risk_score }})</span></dd></div>
+    <div><dt class="stat-label">Impact score</dt><dd class="mt-1 font-semibold text-white">{{ item.risk.impact_score }}/100</dd></div>
+    <div><dt class="stat-label">Complexity</dt><dd class="mt-1">{{ item.risk.complexity }}</dd></div>
+    <div><dt class="stat-label">Affected files</dt><dd class="mt-1">{{ item.files.count }}</dd></div>
+  </dl>
+</div>

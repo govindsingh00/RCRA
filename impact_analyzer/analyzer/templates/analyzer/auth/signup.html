@@ -1,0 +1,20 @@
+{% extends "analyzer/auth/_auth_layout.html" %}
+{% block title %}Sign up — Impact Analyzer{% endblock %}
+{% block side_title %}Plan changes with evidence.{% endblock %}
+{% block side_text %}Create a free developer account. It only takes a few seconds and everything stays on this computer.{% endblock %}
+{% block form %}
+<h1 class="reveal text-3xl font-bold text-white">Create your account</h1>
+<p class="reveal mt-2 text-sm text-slate-400">Already registered? <a href="{% url 'analyzer:login' %}" class="font-medium text-indigo-300 hover:text-indigo-200">Login</a></p>
+<form method="post" class="mt-8 space-y-5" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for field in form %}
+  <div class="reveal" style="--delay:{{ forloop.counter }}00ms">
+    <label for="{{ field.id_for_label }}" class="label">{{ field.label }}</label>{{ field }}
+    {% for e in field.errors %}<p class="mt-1 text-sm text-rose-300">{{ e }}</p>{% endfor %}
+    {% if field.name == "password1" and not field.errors %}<p class="mt-1 text-xs text-slate-500">At least 8 characters, not only numbers, not too common.</p>{% endif %}
+  </div>
+  {% endfor %}
+  <button type="submit" class="btn-primary w-full py-3">Create account →</button>
+</form>
+{% endblock %}

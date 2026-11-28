@@ -1,0 +1,23 @@
+{% extends "analyzer/base.html" %}
+{% load analyzer_extras %}
+{% block title %}Compare analyses{% endblock %}
+{% block content %}
+<div class="mb-6 flex items-center justify-between gap-4"><h1 class="text-2xl font-bold text-white">Compare analyses</h1><a href="{% url 'analyzer:history' %}" class="btn-secondary">← History</a></div>
+<div class="grid gap-6 md:grid-cols-2">
+  {% include "analyzer/_compare_card.html" with item=a label="A" %}
+  {% include "analyzer/_compare_card.html" with item=b label="B" %}
+</div>
+<div class="card mt-6">
+  <h2 class="card-title">Affected files</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>File</th><th>Score A</th><th>Score B</th><th>Change</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr><td class="font-mono text-xs">{{ r.path }}</td><td>{{ r.a|default_if_none:"–" }}</td><td>{{ r.b|default_if_none:"–" }}</td>
+        <td>{% if r.a is None %}<span class="text-emerald-300">only in B</span>{% elif r.b is None %}<span class="text-rose-300">only in A</span>{% else %}{% if r.a == r.b %}same{% else %}changed{% endif %}{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-center text-slate-500">Neither analysis found affected files.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

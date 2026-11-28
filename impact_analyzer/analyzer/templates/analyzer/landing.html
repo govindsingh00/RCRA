@@ -1,0 +1,355 @@
+{% extends "analyzer/base.html" %}
+{% block title %}Impact Analyzer — Know what breaks before you change a requirement{% endblock %}
+{% block main_class %}w-full overflow-x-hidden{% endblock %}
+{% block messages_class %}mx-auto mt-6 max-w-7xl px-4 sm:px-6{% endblock %}
+{% block content %}
+{% url 'analyzer:new_analysis' as new_url %}{% url 'analyzer:signup' as signup_url %}
+
+<!-- ===== HERO ===== -->
+<section class="relative isolate overflow-hidden">
+  <div class="bg-grid absolute inset-0 -z-10"></div>
+  <div class="orb -z-10 h-96 w-96 bg-blue-600/40" style="top:-6rem;left:-6rem"></div>
+  <div class="orb -z-10 h-[28rem] w-[28rem] bg-violet-600/30" style="top:4rem;right:-8rem;animation-delay:-5s"></div>
+  <div class="orb -z-10 h-72 w-72 bg-fuchsia-600/20" style="bottom:-6rem;left:40%;animation-delay:-9s"></div>
+
+  <div class="mx-auto grid max-w-7xl items-center gap-14 px-4 pb-24 pt-16 sm:px-6 lg:grid-cols-2 lg:pt-24">
+    <div>
+      <span class="eyebrow reveal"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> Static analysis · Runs locally · Free</span>
+      <h1 class="reveal text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl" style="--delay:100ms">
+        Know what breaks <span class="text-gradient animated-gradient">before</span> you change a requirement.
+      </h1>
+      <p class="reveal mt-6 max-w-xl text-lg text-slate-400" style="--delay:200ms">
+        Paste a GitHub repository, write the old and the new requirement. The analyzer reads the code, maps dependencies and
+        relationships, and tells you which files are affected, how risky the change is and how long it may take.
+      </p>
+      <div class="reveal mt-8 rounded-2xl border border-white/10 bg-navy-900/70 p-4 font-mono text-sm shadow-xl" style="--delay:300ms">
+        <div class="mb-2 flex items-center gap-2 text-xs text-slate-500"><span class="h-2.5 w-2.5 rounded-full bg-rose-500/70"></span><span class="h-2.5 w-2.5 rounded-full bg-amber-500/70"></span><span class="h-2.5 w-2.5 rounded-full bg-emerald-500/70"></span><span class="ml-2">new requirement</span></div>
+        <span class="text-emerald-400">→</span> <span class="caret text-slate-100" data-typing='["Replace Razorpay with Stripe for payments.", "Migrate the database from MySQL to PostgreSQL.", "Replace Bootstrap with Tailwind CSS.", "Move the backend from Flask to Django.", "Send emails with SendGrid instead of SMTP."]'>Replace Razorpay with Stripe for payments.</span>
+      </div>
+      <div class="reveal mt-8 flex flex-wrap gap-3" style="--delay:400ms">
+        {% if user.is_authenticated %}
+        <a href="{{ new_url }}" class="btn-primary px-6 py-3 text-base">Start a new analysis →</a>
+        <a href="{% url 'analyzer:history' %}" class="btn-secondary px-6 py-3 text-base">View my history</a>
+        {% else %}
+        <a href="{{ signup_url }}" class="btn-primary px-6 py-3 text-base">Get started — it's free →</a>
+        <a href="#how" class="btn-secondary px-6 py-3 text-base">See how it works</a>
+        {% endif %}
+      </div>
+      <div class="reveal mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500" style="--delay:500ms">
+        <span>✓ No code is ever executed</span><span>✓ No API keys needed</span><span>✓ Works offline with the demo repo</span>
+      </div>
+    </div>
+
+    <!-- Animated scanner mock -->
+    <div class="reveal reveal-right relative" style="--delay:250ms">
+      <div class="bob relative overflow-hidden rounded-3xl border border-white/10 bg-navy-900/80 shadow-2xl shadow-indigo-950/60 backdrop-blur" data-scanner>
+        <div class="scan-line"></div>
+        <div class="flex items-center justify-between border-b border-white/10 px-5 py-3">
+          <div class="flex items-center gap-2 text-sm text-slate-300"><span class="text-indigo-300">⎇</span> demo/college-payment-demo</div>
+          <span class="badge bg-indigo-500/10 text-indigo-200 ring-indigo-400/30">Scanning…</span>
+        </div>
+        <div class="grid gap-0 sm:grid-cols-[1fr_auto]">
+          <ul class="space-y-1 p-4 font-mono text-[13px] text-slate-400">
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="hit">app/payment.py <span class="float-right text-xs">80</span></li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="none">app/config.py</li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="hit">frontend/…/checkout.jsx <span class="float-right text-xs">70</span></li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="warm">app/orders.py <span class="float-right text-xs">40</span></li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="warm">app/webhook.py <span class="float-right text-xs">40</span></li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="none">app/notifications.py</li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="warm">requirements.txt <span class="float-right text-xs">55</span></li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="warm">frontend/package.json <span class="float-right text-xs">55</span></li>
+            <li class="file-row rounded-lg px-3 py-1.5" data-scan="none">README.md</li>
+          </ul>
+          <div class="flex flex-col items-center justify-center gap-4 border-t border-white/10 p-6 sm:border-l sm:border-t-0" data-animate>
+            <div class="relative h-32 w-32">
+              <svg viewBox="0 0 120 120" class="h-32 w-32 -rotate-90">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/>
+                <circle class="gauge-ring" data-gauge="86" cx="60" cy="60" r="52" fill="none" stroke="url(#g1)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+                <defs><linearGradient id="g1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#f43f5e"/></linearGradient></defs>
+              </svg>
+              <div class="absolute inset-0 grid place-items-center text-center"><div><div class="text-3xl font-extrabold text-white" data-count="86">0</div><div class="text-[10px] uppercase tracking-widest text-slate-400">risk</div></div></div>
+            </div>
+            <span class="badge bg-rose-500/15 text-rose-200 ring-rose-400/30">Very High</span>
+            <div class="text-center text-xs text-slate-400"><span class="text-lg font-bold text-white" data-scan-counter>0</span> affected files</div>
+          </div>
+        </div>
+      </div>
+      <div class="absolute -bottom-6 -left-6 hidden rounded-2xl border border-white/10 bg-navy-900/90 px-4 py-3 text-sm shadow-xl sm:block bob" style="animation-delay:-2s">
+        <div class="text-xs text-slate-500">Estimated effort</div><div class="font-semibold text-white">28–52 hours</div>
+      </div>
+      <div class="absolute -right-4 -top-5 hidden rounded-2xl border border-white/10 bg-navy-900/90 px-4 py-3 text-sm shadow-xl sm:block bob" style="animation-delay:-3.5s">
+        <div class="text-xs text-slate-500">Change detected</div><div class="font-semibold text-white">Razorpay → Stripe</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TECHNOLOGY MARQUEE ===== -->
+<section class="marquee-wrap relative overflow-hidden border-y border-white/10 bg-navy-900/40 py-6">
+  <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-navy-950 to-transparent"></div>
+  <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-navy-950 to-transparent"></div>
+  <div class="marquee gap-4 text-sm font-medium text-slate-400">
+    {% for i in "12" %}
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">🐍 Python</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">⚡ JavaScript</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">🔷 TypeScript</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">⚛️ JSX / TSX</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">☕ Java</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">🐘 PHP</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">🌐 HTML</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">🎨 CSS / SCSS</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">🗄️ SQL</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">📦 requirements.txt</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">📦 package.json</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">📦 pyproject.toml</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">📦 pom.xml</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">📦 composer.json</span>
+    <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2">⚙️ YAML / TOML / JSON</span>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ===== STATS ===== -->
+<section class="section py-20">
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+    <div class="glow-card reveal text-center"><div class="text-4xl font-extrabold text-white" data-count="17">0</div><div class="mt-1 text-sm text-slate-400">file types understood</div></div>
+    <div class="glow-card reveal text-center" style="--delay:80ms"><div class="text-4xl font-extrabold text-white" data-count="8">0</div><div class="mt-1 text-sm text-slate-400">dependency manifests parsed</div></div>
+    <div class="glow-card reveal text-center" style="--delay:160ms"><div class="text-4xl font-extrabold text-white" data-count="9">0</div><div class="mt-1 text-sm text-slate-400">analysis stages</div></div>
+    <div class="glow-card reveal text-center" style="--delay:240ms"><div class="text-4xl font-extrabold text-white" data-count="100" data-suffix="%">0</div><div class="mt-1 text-sm text-slate-400">local &amp; free</div></div>
+    <div class="glow-card reveal col-span-2 text-center lg:col-span-1" style="--delay:320ms"><div class="text-4xl font-extrabold text-white" data-count="{{ analyses_count }}">0</div><div class="mt-1 text-sm text-slate-400">analyses completed here</div></div>
+  </div>
+</section>
+
+<!-- ===== PROBLEM ===== -->
+<section class="section">
+  <div class="grid items-center gap-16 lg:grid-cols-2">
+    <div class="reveal reveal-left relative mx-auto aspect-square w-full max-w-md">
+      <div class="ripple"></div><div class="ripple" style="animation-delay:1.3s"></div><div class="ripple" style="animation-delay:2.6s"></div>
+      <div class="absolute inset-0 m-auto grid h-36 w-36 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 text-center text-sm font-semibold text-white shadow-2xl shadow-indigo-900/60">One line<br>changed</div>
+      <span class="absolute left-[8%] top-[18%] rounded-lg border border-white/10 bg-navy-900/90 px-3 py-1.5 font-mono text-xs text-rose-200 bob">payment.py</span>
+      <span class="absolute right-[4%] top-[28%] rounded-lg border border-white/10 bg-navy-900/90 px-3 py-1.5 font-mono text-xs text-amber-200 bob" style="animation-delay:-1s">webhook.py</span>
+      <span class="absolute bottom-[18%] left-[2%] rounded-lg border border-white/10 bg-navy-900/90 px-3 py-1.5 font-mono text-xs text-amber-200 bob" style="animation-delay:-2s">checkout.jsx</span>
+      <span class="absolute bottom-[10%] right-[12%] rounded-lg border border-white/10 bg-navy-900/90 px-3 py-1.5 font-mono text-xs text-sky-200 bob" style="animation-delay:-3s">models.py</span>
+      <span class="absolute left-[40%] top-[2%] rounded-lg border border-white/10 bg-navy-900/90 px-3 py-1.5 font-mono text-xs text-sky-200 bob" style="animation-delay:-4s">requirements.txt</span>
+    </div>
+    <div>
+      <span class="eyebrow reveal">The problem</span>
+      <h2 class="section-title reveal">A small requirement change can ripple through the whole codebase.</h2>
+      <p class="section-lead reveal">"Switch the payment gateway" sounds like one task. In reality it touches SDK imports, checkout pages, webhooks,
+        database fields, environment variables, tests and package manifests. Teams usually find these places one bug at a time.</p>
+      <ul class="mt-8 space-y-4">
+        <li class="reveal flex gap-4" style="--delay:100ms"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-300">✕</span><div><div class="font-semibold text-white">Guess-based estimates</div><div class="text-sm text-slate-400">Effort is estimated before anyone has looked at the code.</div></div></li>
+        <li class="reveal flex gap-4" style="--delay:200ms"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-300">✕</span><div><div class="font-semibold text-white">Hidden dependencies</div><div class="text-sm text-slate-400">Indirect callers, webhooks and frontend calls are easy to miss.</div></div></li>
+        <li class="reveal flex gap-4" style="--delay:300ms"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">✓</span><div><div class="font-semibold text-white">This tool: evidence first</div><div class="text-sm text-slate-400">Every affected file comes with the reason, the score and the relationships that led to it.</div></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS (timeline) ===== -->
+<section id="how" class="section scroll-mt-20">
+  <div class="text-center">
+    <span class="eyebrow reveal">How it works</span>
+    <h2 class="section-title reveal">Three inputs. Nine stages. One clear answer.</h2>
+    <p class="section-lead reveal mx-auto">You only provide the repository URL and the two requirements — everything else is discovered automatically.</p>
+  </div>
+  <div class="relative mx-auto mt-16 max-w-3xl" data-timeline>
+    <div class="absolute bottom-0 left-5 top-0 w-px bg-white/10 sm:left-1/2"></div>
+    <div class="timeline-progress absolute bottom-0 left-5 top-0 w-px bg-gradient-to-b from-sky-400 via-indigo-500 to-fuchsia-500 sm:left-1/2"></div>
+    {% for stage in stages %}
+    <div class="reveal relative mb-10 flex items-start gap-6 pl-14 sm:pl-0 {% if forloop.counter|divisibleby:2 %}sm:flex-row-reverse{% endif %}">
+      <div class="absolute left-0 grid h-10 w-10 place-items-center rounded-full border border-indigo-400/40 bg-navy-900 text-sm font-bold text-indigo-200 shadow-lg shadow-indigo-900/50 sm:left-1/2 sm:-translate-x-1/2">{{ forloop.counter }}</div>
+      <div class="w-full sm:w-[calc(50%-2.5rem)] {% if forloop.counter|divisibleby:2 %}sm:text-left{% else %}sm:text-right{% endif %}">
+        <div class="glow-card p-5">
+          <div class="font-semibold text-white">{{ stage }}</div>
+          <div class="mt-1 text-sm text-slate-400">
+            {% cycle "The URL is checked: only public github.com repositories are accepted." "Shallow git clone into a temporary folder, with a safe ZIP-archive fallback." "Languages, source, test, config and manifest files are detected; generated folders are skipped." "Imports and declared packages are read from code and manifests." "An internal import graph is built and frontend API calls are matched to backend routes." "Each file gets an explainable 0–100 score from direct, filename, keyword, import and API evidence." "Transparent risk factors: services, database, webhooks, frontend, tests, dependencies." "Rule-based recommendations, plus optional suggestions from a local Ollama model." "Results are saved to your history and the temporary copy is deleted." %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<section class="section">
+  <div class="text-center">
+    <span class="eyebrow reveal">Features</span>
+    <h2 class="section-title reveal">Everything you need to plan a change with confidence</h2>
+  </div>
+  <div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="glow-card reveal"><div class="icon-tile from-blue-500/30 to-blue-700/30">🔗</div><h3 class="font-semibold text-white">GitHub in, insight out</h3><p class="mt-2 text-sm text-slate-400">Paste any public repository URL. No tokens, no uploads, no setup.</p></div>
+    <div class="glow-card reveal" style="--delay:80ms"><div class="icon-tile from-violet-500/30 to-violet-700/30">🧠</div><h3 class="font-semibold text-white">Requirement understanding</h3><p class="mt-2 text-sm text-slate-400">Detects replace, add, remove and upgrade changes and the technologies involved.</p></div>
+    <div class="glow-card reveal" style="--delay:160ms"><div class="icon-tile from-fuchsia-500/30 to-fuchsia-700/30">🕸️</div><h3 class="font-semibold text-white">Dependency graph</h3><p class="mt-2 text-sm text-slate-400">Interactive graph of files, packages and technologies, detected vs inferred.</p></div>
+    <div class="glow-card reveal" style="--delay:240ms"><div class="icon-tile from-rose-500/30 to-rose-700/30">🎯</div><h3 class="font-semibold text-white">Explainable scores</h3><p class="mt-2 text-sm text-slate-400">Every file shows the exact evidence and points behind its impact score.</p></div>
+    <div class="glow-card reveal"><div class="icon-tile from-amber-500/30 to-amber-700/30">⚠️</div><h3 class="font-semibold text-white">Risk &amp; effort</h3><p class="mt-2 text-sm text-slate-400">Risk level, complexity, estimated hours, failure points and testing needs.</p></div>
+    <div class="glow-card reveal" style="--delay:80ms"><div class="icon-tile from-emerald-500/30 to-emerald-700/30">🤖</div><h3 class="font-semibold text-white">Optional local AI</h3><p class="mt-2 text-sm text-slate-400">Ollama adds a second opinion — clearly labelled, never required.</p></div>
+    <div class="glow-card reveal" style="--delay:160ms"><div class="icon-tile from-sky-500/30 to-sky-700/30">🗂️</div><h3 class="font-semibold text-white">History &amp; compare</h3><p class="mt-2 text-sm text-slate-400">Every analysis is saved. Search, re-run or compare two side by side.</p></div>
+    <div class="glow-card reveal" style="--delay:240ms"><div class="icon-tile from-indigo-500/30 to-indigo-700/30">🖨️</div><h3 class="font-semibold text-white">Report ready</h3><p class="mt-2 text-sm text-slate-400">Print or save the dashboard as PDF for reviews and documentation.</p></div>
+  </div>
+</section>
+
+<!-- ===== EXAMPLE WALKTHROUGH ===== -->
+<section class="section">
+  <div class="grid items-start gap-12 lg:grid-cols-[1fr_1.2fr]">
+    <div>
+      <span class="eyebrow reveal">Real results</span>
+      <h2 class="section-title reveal">See what an analysis tells you</h2>
+      <p class="section-lead reveal">These numbers come from real runs of this tool. Pick an example to see the files it flagged and their impact scores.</p>
+      <div class="reveal mt-8 space-y-3 text-sm text-slate-400">
+        <div class="flex items-center gap-3"><span class="h-3 w-3 rounded-full bg-rose-500"></span> Very High (80–100) — direct dependency plus strong evidence</div>
+        <div class="flex items-center gap-3"><span class="h-3 w-3 rounded-full bg-orange-500"></span> High (60–79)</div>
+        <div class="flex items-center gap-3"><span class="h-3 w-3 rounded-full bg-amber-500"></span> Medium (40–59)</div>
+        <div class="flex items-center gap-3"><span class="h-3 w-3 rounded-full bg-sky-500"></span> Low (20–39) and Minimal (0–19)</div>
+      </div>
+    </div>
+    <div class="reveal reveal-zoom card" data-example-tabs data-animate>
+      <div class="mb-6 flex flex-wrap gap-2">
+        <button type="button" class="tab-btn tab-btn-active" data-example="pay">Razorpay → Stripe</button>
+        <button type="button" class="tab-btn" data-example="tpl">Jinja2 → Mako (Flask)</button>
+        <button type="button" class="tab-btn" data-example="http">urllib3 → httpx (Requests)</button>
+      </div>
+      {% for key, repo, risk, impact, files, rows in examples %}
+      <div data-example-pane="{{ key }}" class="{% if not forloop.first %}hidden{% endif %}">
+        <div class="mb-5 grid grid-cols-3 gap-3 text-center">
+          <div class="rounded-xl bg-white/5 p-3"><div class="stat-label">Risk</div><div class="mt-1 font-bold text-white">{{ risk }}</div></div>
+          <div class="rounded-xl bg-white/5 p-3"><div class="stat-label">Impact</div><div class="mt-1 font-bold text-white">{{ impact }}/100</div></div>
+          <div class="rounded-xl bg-white/5 p-3"><div class="stat-label">Files</div><div class="mt-1 font-bold text-white">{{ files }}</div></div>
+        </div>
+        <div class="mb-3 text-xs text-slate-500">{{ repo }}</div>
+        <div class="space-y-3">
+          {% for path, score in rows %}
+          <div>
+            <div class="mb-1 flex justify-between font-mono text-xs text-slate-300"><span class="truncate">{{ path }}</span><span>{{ score }}</span></div>
+            <div class="h-2 overflow-hidden rounded-full bg-white/5"><div class="bar-fill h-full rounded-full {% if score >= 80 %}bg-rose-500{% elif score >= 60 %}bg-orange-500{% elif score >= 40 %}bg-amber-500{% else %}bg-sky-500{% endif %}" data-width="{{ score }}" style="--delay:{{ forloop.counter0 }}00ms"></div></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== SCORING ===== -->
+<section class="section">
+  <div class="text-center">
+    <span class="eyebrow reveal">Transparent scoring</span>
+    <h2 class="section-title reveal">No black box — every point is explained</h2>
+    <p class="section-lead reveal mx-auto">Each kind of evidence counts once per file. Scores are capped at 100 and are planning estimates, not exact predictions.</p>
+  </div>
+  <div class="mt-14 grid gap-8 lg:grid-cols-2">
+    <div class="card reveal reveal-left" data-animate>
+      <h3 class="card-title">Impact evidence weights</h3>
+      {% for label, pts in weights %}
+      <div class="mb-4">
+        <div class="mb-1 flex justify-between text-sm"><span class="text-slate-300">{{ label }}</span><span class="font-semibold text-white">+{{ pts }}</span></div>
+        <div class="h-2.5 overflow-hidden rounded-full bg-white/5"><div class="bar-fill h-full rounded-full bg-gradient-to-r from-sky-500 to-violet-500" data-width="{{ pts|add:pts }}" style="--delay:{{ forloop.counter0 }}50ms"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card reveal reveal-right">
+      <h3 class="card-title">Risk is built from clear factors</h3>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        {% for f in risk_factors %}<div class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-slate-300 transition hover:border-indigo-400/40 hover:text-white">{{ f }}</div>{% endfor %}
+      </div>
+      <div class="mt-6">
+        <div class="h-3 rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-600"></div>
+        <div class="mt-2 flex justify-between text-xs text-slate-500"><span>Minimal</span><span>Low</span><span>Medium</span><span>High</span><span>Very High</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== AUDIENCE ===== -->
+<section class="section">
+  <div class="text-center">
+    <span class="eyebrow reveal">Who it's for</span>
+    <h2 class="section-title reveal">Built for everyone who touches a change request</h2>
+  </div>
+  <div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="glow-card reveal text-center"><div class="mx-auto mb-4 text-4xl">👩‍💻</div><h3 class="font-semibold text-white">Developers</h3><p class="mt-2 text-sm text-slate-400">Find every file to touch before writing the first line.</p></div>
+    <div class="glow-card reveal text-center" style="--delay:100ms"><div class="mx-auto mb-4 text-4xl">🧪</div><h3 class="font-semibold text-white">Testers</h3><p class="mt-2 text-sm text-slate-400">Get a focused list of what to regression-test.</p></div>
+    <div class="glow-card reveal text-center" style="--delay:200ms"><div class="mx-auto mb-4 text-4xl">📋</div><h3 class="font-semibold text-white">Project managers</h3><p class="mt-2 text-sm text-slate-400">Estimate effort and risk with evidence, not gut feeling.</p></div>
+    <div class="glow-card reveal text-center" style="--delay:300ms"><div class="mx-auto mb-4 text-4xl">🎓</div><h3 class="font-semibold text-white">Students</h3><p class="mt-2 text-sm text-slate-400">Learn how change impact analysis works on real projects.</p></div>
+  </div>
+</section>
+
+<!-- ===== SECURITY ===== -->
+<section class="section">
+  <div class="gradient-border reveal reveal-zoom">
+    <div class="grid gap-10 rounded-[calc(1.5rem-1px)] bg-navy-950 p-8 sm:p-12 lg:grid-cols-[1fr_1.3fr]">
+      <div>
+        <span class="eyebrow">Safe by design</span>
+        <h2 class="text-3xl font-bold text-white">Your machine stays safe. Your code stays private.</h2>
+        <p class="mt-4 text-slate-400">The analyzer only <em>reads</em> files. Downloaded code is never run, and the temporary copy is deleted after every analysis.</p>
+      </div>
+      <ul class="grid gap-4 text-sm sm:grid-cols-2">
+        <li class="flex gap-3"><span class="text-emerald-400">🛡️</span><span class="text-slate-300">Static analysis only — no scripts, no installs, no eval.</span></li>
+        <li class="flex gap-3"><span class="text-emerald-400">🔒</span><span class="text-slate-300">Only github.com URLs; local paths and other hosts are rejected.</span></li>
+        <li class="flex gap-3"><span class="text-emerald-400">📦</span><span class="text-slate-300">ZIP extraction blocks path traversal, symlinks and zip bombs.</span></li>
+        <li class="flex gap-3"><span class="text-emerald-400">🙈</span><span class="text-slate-300">.env files and keys are never read; secrets are redacted before AI.</span></li>
+        <li class="flex gap-3"><span class="text-emerald-400">🧹</span><span class="text-slate-300">Temporary folders are always cleaned up.</span></li>
+        <li class="flex gap-3"><span class="text-emerald-400">🏠</span><span class="text-slate-300">AI runs locally with Ollama — nothing leaves your computer.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TECH STACK ===== -->
+<section class="section py-16">
+  <p class="reveal text-center text-sm uppercase tracking-widest text-slate-500">Built with free and open-source technology</p>
+  <div class="mt-8 flex flex-wrap justify-center gap-3">
+    {% for t in stack %}<span class="reveal rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-slate-300 transition hover:-translate-y-1 hover:border-indigo-400/40 hover:text-white" style="--delay:{{ forloop.counter0 }}0ms">{{ t }}</span>{% endfor %}
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="section">
+  <div class="text-center">
+    <span class="eyebrow reveal">FAQ</span>
+    <h2 class="section-title reveal">Questions, answered</h2>
+  </div>
+  <div class="mx-auto mt-12 max-w-3xl space-y-3">
+    {% for q, a in faqs %}
+    <details class="faq reveal group rounded-2xl border border-white/10 bg-navy-900/70 px-6 py-4 transition hover:border-indigo-400/30" style="--delay:{{ forloop.counter0 }}0ms">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-white">{{ q }}<span class="faq-icon grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/5 text-indigo-300 transition-transform duration-300">+</span></summary>
+      <div class="faq-body"><div class="overflow-hidden"><p class="pt-3 text-sm text-slate-400">{{ a }}</p></div></div>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="section pb-32">
+  <div class="reveal reveal-zoom relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-blue-600/30 via-violet-600/20 to-fuchsia-600/30 p-10 text-center sm:p-16">
+    <div class="orb h-64 w-64 bg-indigo-500/40" style="top:-4rem;left:-4rem"></div>
+    <div class="orb h-64 w-64 bg-fuchsia-500/30" style="bottom:-4rem;right:-4rem;animation-delay:-6s"></div>
+    <h2 class="relative text-3xl font-extrabold text-white sm:text-5xl">Ready to see the ripple effect?</h2>
+    <p class="relative mx-auto mt-4 max-w-xl text-lg text-slate-300">Analyse your first repository in under a minute — or try the bundled demo repository offline.</p>
+    <div class="relative mt-8 flex flex-wrap justify-center gap-3">
+      {% if user.is_authenticated %}
+      <a href="{{ new_url }}" class="btn-primary px-8 py-3 text-base">Start a new analysis →</a>
+      {% else %}
+      <a href="{{ signup_url }}" class="btn-primary px-8 py-3 text-base">Create a free account →</a>
+      <a href="{% url 'analyzer:login' %}" class="btn-secondary px-8 py-3 text-base">I already have an account</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block footer %}
+<footer class="border-t border-white/10 bg-navy-950/80">
+  <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4">
+    <div class="md:col-span-2">
+      <div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 font-bold text-white">◆</span><span class="font-semibold text-white">Impact Analyzer</span></div>
+      <p class="mt-4 max-w-sm text-sm text-slate-400">Requirement Change Impact &amp; Risk Analyzer — an MCA capstone project for evidence-based change planning.</p>
+    </div>
+    <div><div class="mb-3 text-sm font-semibold text-white">Product</div><ul class="space-y-2 text-sm text-slate-400"><li><a href="#how" class="hover:text-white">How it works</a></li><li><a href="{% if user.is_authenticated %}{% url 'analyzer:new_analysis' %}{% else %}{% url 'analyzer:signup' %}{% endif %}" class="hover:text-white">New analysis</a></li><li><a href="{% url 'analyzer:about' %}" class="hover:text-white">About</a></li></ul></div>
+    <div><div class="mb-3 text-sm font-semibold text-white">Support</div><ul class="space-y-2 text-sm text-slate-400"><li><a href="{% url 'analyzer:contact' %}" class="hover:text-white">Contact us</a></li>{% if not user.is_authenticated %}<li><a href="{% url 'analyzer:login' %}" class="hover:text-white">Login</a></li><li><a href="{% url 'analyzer:signup' %}" class="hover:text-white">Sign up</a></li>{% endif %}</ul></div>
+  </div>
+  <div class="border-t border-white/10 py-5 text-center text-xs text-slate-500">Static analysis only — repository code is never executed · Scores are heuristic estimates</div>
+</footer>
+{% endblock %}

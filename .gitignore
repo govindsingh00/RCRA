@@ -1,0 +1,26 @@
+# Virtual environments
+myenv1/
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Django local files
+impact_analyzer/db.sqlite3
+impact_analyzer/.secret_key
+impact_analyzer/staticfiles/
+impact_analyzer/logs/
+*.log
+
+# Secrets / local configuration
+.env
+impact_analyzer/.env
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

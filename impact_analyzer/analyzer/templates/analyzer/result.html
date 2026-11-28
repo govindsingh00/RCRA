@@ -1,0 +1,202 @@
+{% extends "analyzer/base.html" %}
+{% load static analyzer_extras %}
+{% block title %}Results · {{ analysis.repository_full_name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <p class="stat-label">Analysis #{{ analysis.pk }} · {{ analysis.created_at|date:"d M Y, H:i" }}</p>
+    <h1 class="mt-1 break-all text-2xl font-bold text-white sm:text-3xl">{{ analysis.repository_full_name }}</h1>
+    <a href="{{ meta.repository.url }}" class="break-all text-sm text-indigo-300 hover:text-indigo-200" {% if not meta.repository.is_demo %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ analysis.repository_url }}</a>
+  </div>
+  <div class="flex flex-wrap gap-2 print:hidden">
+    <a href="{% url 'analyzer:repository' analysis.pk %}" class="btn-secondary">Repository details</a>
+    <a href="{% url 'analyzer:new_analysis' %}?rerun={{ analysis.pk }}" class="btn-secondary">Re-run / edit</a>
+    <button type="button" class="btn-secondary" data-print>Print / Save PDF</button>
+    <form method="post" action="{% url 'analyzer:delete' analysis.pk %}" data-confirm="Delete this analysis permanently?">{% csrf_token %}<button class="btn-danger" type="submit">Delete</button></form>
+  </div>
+</div>
+
+<!-- Summary cards -->
+<section class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+  <div class="card p-5"><p class="stat-label">Risk level</p><p class="mt-2"><span class="badge px-3 py-1 text-sm {{ risk.risk_level|level_badge }}">{{ risk.risk_level }}</span></p><p class="mt-2 text-xs text-slate-500">Risk score {{ risk.risk_score }}/100</p></div>
+  <div class="card p-5"><p class="stat-label">Impact score</p><p class="stat-value">{{ risk.impact_score }}<span class="text-base font-medium text-slate-500">/100</span></p><div class="mt-2 h-1.5 rounded-full bg-white/10"><div class="h-full rounded-full {{ risk.impact_score|score_level|level_bar }}" style="width: {{ risk.impact_score }}%"></div></div></div>
+  <div class="card p-5"><p class="stat-label">Affected files</p><p class="stat-value">{{ files|length }}</p><p class="mt-1 text-xs text-slate-500">{{ direct_count }} direct match{{ direct_count|pluralize:"es" }}</p></div>
+  <div class="card p-5"><p class="stat-label">Complexity</p><p class="stat-value text-xl">{{ risk.complexity }}</p></div>
+  <div class="card col-span-2 p-5 lg:col-span-1"><p class="stat-label">Estimated effort</p><p class="mt-2 text-sm font-semibold text-white">{{ risk.estimated_effort }}</p></div>
+</section>
+
+<div class="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">{{ risk.summary }}</div>
+
+<!-- Requirement comparison + repo summary -->
+<section class="mt-6 grid gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <h2 class="card-title">Requirement comparison <span class="badge bg-indigo-500/15 text-indigo-200 ring-indigo-500/40">{{ req.change_type|title }}</span></h2>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4"><p class="stat-label text-rose-300">Old requirement</p><p class="mt-2 text-slate-200">{{ analysis.old_requirement }}</p></div>
+      <div class="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4"><p class="stat-label text-emerald-300">New requirement</p><p class="mt-2 text-slate-200">{{ analysis.new_requirement }}</p></div>
+    </div>
+    <div class="mt-4 flex flex-wrap gap-2 text-sm">
+      {% for t in req.technologies %}
+      <span class="badge {% if t.role == 'removed' %}bg-rose-500/15 text-rose-300 ring-rose-500/40{% elif t.role == 'added' %}bg-emerald-500/15 text-emerald-300 ring-emerald-500/40{% else %}bg-slate-500/15 text-slate-300 ring-slate-500/40{% endif %}">{% if t.role == 'removed' %}− {% elif t.role == 'added' %}+ {% endif %}{{ t.name }} <span class="opacity-60">({{ t.category }})</span></span>
+      {% empty %}<span class="text-slate-500">No known technology recognised; keywords were used instead.</span>
+      {% endfor %}
+    </div>
+    <dl class="mt-4 grid gap-3 text-sm md:grid-cols-2">
+      <div><dt class="stat-label">Search terms</dt><dd class="mt-1 flex flex-wrap gap-1">{% for t in req.primary_terms %}<span class="code">{{ t }}</span>{% endfor %}{% for t in req.secondary_terms|slice:":12" %}<span class="code opacity-60">{{ t }}</span>{% endfor %}</dd></div>
+      <div><dt class="stat-label">Functional areas</dt><dd class="mt-1">{{ req.concepts|join:", "|default:"–" }}</dd></div>
+    </dl>
+    {% if req.notes %}<ul class="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-400">{% for n in req.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="card">
+    <h2 class="card-title">Repository summary</h2>
+    <dl class="space-y-3 text-sm">
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Repository</dt><dd class="text-right font-medium text-white">{{ analysis.repository_full_name }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Total files</dt><dd>{{ scan.total_files }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Source files</dt><dd>{{ scan.source_files }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Test files</dt><dd>{{ scan.test_file_count }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Retrieved via</dt><dd>{{ meta.repository.retrieval_method }}</dd></div>
+      <div><dt class="text-slate-400">Languages</dt><dd class="mt-2 flex flex-wrap gap-1">{% for l in scan.languages|slice:":8" %}<span class="badge bg-white/5 text-slate-300 ring-white/10">{{ l.language }} · {{ l.files }}</span>{% endfor %}</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- Affected files -->
+<section class="card mt-6" id="affected-files">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="card-title mb-0">Affected files <span class="text-sm font-normal text-slate-400">(<span id="file-count">{{ files|length }}</span> shown)</span></h2>
+    <div class="flex flex-wrap gap-2 print:hidden">
+      <input type="search" class="input w-56 py-2" placeholder="Filter files…" data-filter-table="#files-table" data-level-select="#level-filter" data-counter="#file-count">
+      <select id="level-filter" class="input w-40 py-2"><option value="">All levels</option><option>Very High</option><option>High</option><option>Medium</option><option>Low</option><option>Minimal</option></select>
+    </div>
+  </div>
+  {% if files %}
+  <div class="table-wrap">
+    <table class="table" id="files-table">
+      <thead><tr><th>File</th><th>Score</th><th>Level</th><th>Match</th><th>Reason</th><th class="print:hidden"></th></tr></thead>
+      <tbody>
+        {% for f in files %}
+        <tr data-row data-level="{{ f.impact_level }}">
+          <td class="max-w-xs"><span class="block break-all font-mono text-xs text-white">{{ f.file_path }}</span><span class="text-xs text-slate-500">{{ f.file_type }}</span></td>
+          <td class="w-32"><div class="flex items-center gap-2"><span class="w-7 font-semibold text-white">{{ f.relevance_score }}</span><div class="h-1.5 w-16 rounded-full bg-white/10"><div class="h-full rounded-full {{ f.impact_level|level_bar }}" style="width: {{ f.relevance_score }}%"></div></div></div></td>
+          <td><span class="badge {{ f.impact_level|level_badge }}">{{ f.impact_level }}</span></td>
+          <td><span class="badge {% if f.match_type == 'direct' %}bg-indigo-500/15 text-indigo-200 ring-indigo-500/40{% else %}bg-slate-500/15 text-slate-300 ring-slate-500/40{% endif %}">{{ f.get_match_type_display }}</span></td>
+          <td class="max-w-lg text-xs">{{ f.reason }}</td>
+          <td class="print:hidden"><button type="button" class="btn-secondary px-2.5 py-1 text-xs" data-expand="#detail-{{ f.pk }}">Details</button></td>
+        </tr>
+        <tr id="detail-{{ f.pk }}" class="hidden bg-black/20"><td colspan="6">
+          <div class="grid gap-4 md:grid-cols-2">
+            <div><p class="stat-label mb-2">Score evidence</p><ul class="space-y-1 text-xs">{% for e in f.evidence %}<li><span class="badge mr-1 bg-white/5 text-slate-200 ring-white/10">+{{ e.points }}</span><span class="text-slate-300">{{ e.label }}</span>{% if e.strength != "primary" %} <span class="text-slate-500">(related term)</span>{% endif %} — <span class="text-slate-400">{{ e.detail }}</span></li>{% endfor %}</ul></div>
+            <div><p class="stat-label mb-2">Relationships</p><ul class="space-y-1 text-xs">{% for r in f.relationships|slice:":12" %}<li><span class="text-slate-400">{{ r.direction }}</span> <span class="font-mono text-slate-200">{{ r.file }}</span> <span class="text-slate-500">({{ r.type }}, {{ r.detection }})</span></li>{% empty %}<li class="text-slate-500">No detected relationships.</li>{% endfor %}</ul></div>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-3 text-xs text-slate-500">Scoring: direct dependency +40, filename +20, code keyword +15, imported by/imports affected module +15, API relationship +10 (related terms score less). Each signal counts once per file; scores are capped at 100. Scores are heuristic estimates.</p>
+  {% else %}
+  <div class="rounded-xl border border-white/10 bg-white/[0.03] p-6 text-center text-slate-400">No files matched this requirement change. Try naming the technology used in the repository (for example a package or service name).</div>
+  {% endif %}
+</section>
+
+<!-- Dependencies -->
+<section class="mt-6 grid gap-6 lg:grid-cols-2">
+  <div class="card">
+    <h2 class="card-title">Direct dependencies</h2>
+    {% for d in direct_deps %}
+    <div class="mb-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-mono font-semibold text-white">{{ d.name }}</span><span class="text-xs text-slate-400">{{ d.get_dependency_type_display }}{% if d.version %} · {{ d.version }}{% endif %}</span></div>
+      <p class="mt-1 text-xs text-slate-400">{% if d.declared %}Declared in {{ d.related_file }}{% else %}Not declared in a manifest{% endif %}{% if d.imported %} · imported{% endif %}</p>
+      {% if d.used_in_files %}<p class="mt-1 text-xs text-slate-500">Used in: {{ d.used_in_files|join:", " }}</p>{% endif %}
+    </div>
+    {% empty %}<p class="text-sm text-slate-500">No package directly related to the changed technology was found.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <h2 class="card-title">Indirect dependencies</h2>
+    <p class="mb-3 text-xs text-slate-500">Packages used by affected files (they may need re-testing).</p>
+    <div class="flex flex-wrap gap-2">{% for d in indirect_deps %}<span class="badge bg-white/5 text-slate-300 ring-white/10" title="Used in {{ d.used_in_files|join:', ' }}">{{ d.name }} <span class="opacity-60">{{ d.get_dependency_type_display }}</span></span>{% empty %}<span class="text-sm text-slate-500">None.</span>{% endfor %}</div>
+    {% if other_deps %}<details class="mt-4 text-sm"><summary class="cursor-pointer text-slate-400 hover:text-slate-200">{{ other_deps|length }} other repository dependencies</summary><div class="mt-2 flex flex-wrap gap-1">{% for d in other_deps %}<span class="code">{{ d.name }}</span>{% endfor %}</div></details>{% endif %}
+  </div>
+</section>
+
+<!-- Graph -->
+<section class="card mt-6">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="card-title mb-0">Dependency graph</h2>
+    <div class="flex gap-2 print:hidden"><button type="button" id="graph-fit" class="btn-secondary px-3 py-1.5">Fit to screen</button><button type="button" id="graph-physics" class="btn-secondary px-3 py-1.5">Re-arrange</button></div>
+  </div>
+  <div id="dependency-graph" class="h-[480px] w-full rounded-xl border border-white/10 bg-navy-950/70"></div>
+  <p id="graph-selection" class="mt-2 text-xs text-slate-400">Click a node to see its connections.</p>
+  <div class="mt-3 flex flex-wrap gap-4 text-xs text-slate-400">
+    <span><span class="mr-1 inline-block h-2.5 w-2.5 rotate-45 bg-rose-500"></span>Technology</span>
+    <span><span class="mr-1 inline-block h-2.5 w-2.5 bg-violet-500"></span>Package</span>
+    <span><span class="mr-1 inline-block h-2.5 w-2.5 bg-sky-500"></span>Manifest</span>
+    <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-orange-500"></span>Backend file</span>
+    <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-blue-500"></span>Frontend file</span>
+    <span><span class="mr-1 inline-block h-2.5 w-2.5 bg-yellow-500"></span>Test</span>
+    <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-slate-500"></span>Related (not scored)</span>
+    <span>── detected · <span class="text-violet-300">- - inferred</span></span>
+  </div>
+  {{ graph|json_script:"graph-data" }}
+</section>
+
+<!-- Risk -->
+<section class="mt-6 grid gap-6 lg:grid-cols-2">
+  <div class="card">
+    <h2 class="card-title">Risk explanation <span class="badge bg-slate-500/15 text-slate-300 ring-slate-500/40">Rule-based</span></h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Factor</th><th>Value</th><th>Points</th></tr></thead>
+      <tbody>{% for f in risk.factors %}<tr><td title="{{ f.explanation }}">{{ f.name }}</td><td class="text-xs">{{ f.value }}</td><td class="whitespace-nowrap">{{ f.points }} / {{ f.max }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="mt-2 text-xs text-slate-500">Risk score = total points ÷ 110 × 100.</p>
+  </div>
+  <div class="space-y-6">
+    <div class="card"><h2 class="card-title">Potential failure points</h2><ul class="list-disc space-y-1.5 pl-5 text-sm text-slate-300">{% for x in risk.potential_failures %}<li>{{ x }}</li>{% empty %}<li class="list-none text-slate-500">None identified.</li>{% endfor %}</ul></div>
+    <div class="card"><h2 class="card-title">Testing requirements</h2><ul class="list-disc space-y-1.5 pl-5 text-sm text-slate-300">{% for x in risk.testing_requirements %}<li>{{ x }}</li>{% endfor %}</ul></div>
+  </div>
+</section>
+
+<!-- Recommendations -->
+<section class="card mt-6">
+  <h2 class="card-title">Recommendations</h2>
+  <ul class="space-y-2">
+    {% for r in rule_recs %}<li class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm"><span class="badge {{ r.priority|priority_badge }}">{{ r.get_priority_display }}</span><span class="flex-1">{{ r.recommendation }}</span><span class="badge bg-slate-500/15 text-slate-300 ring-slate-500/40">Rule-Based</span></li>{% endfor %}
+    {% for r in ai_recs %}<li class="flex items-start gap-3 rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 text-sm"><span class="badge {{ r.priority|priority_badge }}">{{ r.get_priority_display }}</span><span class="flex-1">{{ r.recommendation }}</span><span class="badge bg-violet-500/15 text-violet-200 ring-violet-500/40">AI Suggested</span></li>{% endfor %}
+  </ul>
+</section>
+
+<!-- AI -->
+<section class="card mt-6 {% if ai.used %}border-violet-500/30{% endif %}">
+  <h2 class="card-title">AI-assisted assessment {% if ai.used %}<span class="badge bg-violet-500/15 text-violet-200 ring-violet-500/40">AI Suggested · {{ ai.model }}</span>{% else %}<span class="badge bg-slate-500/15 text-slate-300 ring-slate-500/40">Not used</span>{% endif %}</h2>
+  <p class="text-sm text-slate-400">{{ ai.message }}</p>
+  {% if ai.used %}
+  <div class="mt-4 grid gap-6 md:grid-cols-2 text-sm">
+    <div class="space-y-3">
+      {% if ai.overall_impact %}<div><p class="stat-label">Overall impact</p><p class="mt-1 text-slate-200">{{ ai.overall_impact }}</p></div>{% endif %}
+      {% if ai.risk_explanation %}<div><p class="stat-label">Risk explanation</p><p class="mt-1 text-slate-200">{{ ai.risk_explanation }}</p></div>{% endif %}
+      {% if ai.complexity_interpretation %}<div><p class="stat-label">Complexity</p><p class="mt-1 text-slate-200">{{ ai.complexity_interpretation }}</p></div>{% endif %}
+      {% if ai.estimated_effort %}<div><p class="stat-label">Effort estimate</p><p class="mt-1 text-slate-200">{{ ai.estimated_effort }}</p></div>{% endif %}
+    </div>
+    <div class="space-y-3">
+      {% if ai.potential_failures %}<div><p class="stat-label">Potential failures</p><ul class="mt-1 list-disc pl-5 text-slate-300">{% for x in ai.potential_failures %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+      {% if ai.testing_recommendations %}<div><p class="stat-label">Testing recommendations</p><ul class="mt-1 list-disc pl-5 text-slate-300">{% for x in ai.testing_recommendations %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+      {% if ai.additional_components %}<div><p class="stat-label">Other components the AI thinks may be affected</p><ul class="mt-1 space-y-1">{% for c in ai.additional_components %}<li><span class="badge mr-1 bg-violet-500/15 text-violet-200 ring-violet-500/40">AI Suggested</span><span class="font-mono text-xs">{{ c.name }}</span> <span class="text-slate-400">{{ c.reason }}</span></li>{% endfor %}</ul></div>{% endif %}
+    </div>
+  </div>
+  <p class="mt-4 text-xs text-slate-500">Context shared with the local model: {{ ai.files_shared|join:", "|default:"requirements and detected results only" }} (secrets redacted). AI output may be inaccurate; the rule-based results above are the primary analysis.</p>
+  {% endif %}
+</section>
+
+{% if relationships %}
+<section class="card mt-6">
+  <details><summary class="cursor-pointer text-lg font-semibold text-white">Detected code relationships ({{ relationships|length }})</summary>
+  <div class="table-wrap mt-4"><table class="table"><thead><tr><th>Source</th><th>Type</th><th>Target</th><th>Detection</th></tr></thead><tbody>
+  {% for r in relationships %}<tr><td class="font-mono text-xs">{{ r.source }}</td><td class="text-xs">{{ r.relationship_type }}</td><td class="font-mono text-xs">{{ r.target }}</td><td><span class="badge {% if r.detection_type == 'inferred' %}bg-violet-500/15 text-violet-200 ring-violet-500/40{% else %}bg-white/5 text-slate-300 ring-white/10{% endif %}">{{ r.get_detection_type_display }}</span></td></tr>{% endfor %}
+  </tbody></table></div></details>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'analyzer/vendor/vis-network.min.js' %}"></script>
+<script src="{% static 'analyzer/js/graph.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "analyzer/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl py-10 text-center">
+  <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-rose-500/15 text-3xl text-rose-300 ring-1 ring-rose-500/30">!</div>
+  {% if code and code|length == 3 %}<p class="mt-6 text-sm font-semibold uppercase tracking-widest text-slate-500">Error {{ code }}</p>{% endif %}
+  <h1 class="mt-2 text-3xl font-bold text-white">{{ title }}</h1>
+  <p class="mt-3 text-slate-400">{{ message }}</p>
+  {% if analysis %}
+  <div class="card mt-6 text-left text-sm">
+    <p><span class="text-slate-500">Repository:</span> <span class="break-all">{{ analysis.repository_url }}</span></p>
+    <p class="mt-1"><span class="text-slate-500">Old requirement:</span> {{ analysis.old_requirement }}</p>
+    <p class="mt-1"><span class="text-slate-500">New requirement:</span> {{ analysis.new_requirement }}</p>
+  </div>
+  {% endif %}
+  <div class="mt-8 flex flex-wrap justify-center gap-3">
+    {% if analysis %}<a href="{% url 'analyzer:new_analysis' %}?rerun={{ analysis.pk }}" class="btn-primary">Edit and try again</a>{% endif %}
+    <a href="{% url 'analyzer:new_analysis' %}" class="btn-secondary">New analysis</a>
+    <a href="{% url 'analyzer:history' %}" class="btn-secondary">History</a>
+  </div>
+</div>
+{% endblock %}

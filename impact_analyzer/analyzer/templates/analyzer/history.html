@@ -1,0 +1,58 @@
+{% extends "analyzer/base.html" %}
+{% load analyzer_extras %}
+{% block title %}Analysis history{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div><h1 class="text-2xl font-bold text-white">Analysis history</h1><p class="text-sm text-slate-400">All analyses are stored locally in SQLite.</p></div>
+  <form method="get" class="flex gap-2">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search repository or requirement" class="input py-2">
+    <button class="btn-secondary" type="submit">Search</button>
+  </form>
+</div>
+<form method="get" action="{% url 'analyzer:compare' %}" id="compare-form">
+  <div class="mb-3 flex items-center gap-3 text-sm text-slate-400">
+    <button type="submit" class="btn-secondary" id="compare-btn" disabled>Compare selected (0/2)</button>
+    <span>Select two completed analyses to compare them.</span>
+  </div>
+</form>
+{% if page.object_list %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th></th><th>Repository</th><th>Requirement change</th><th>Status</th><th>Risk</th><th>Impact</th><th>Date</th><th class="text-right">Actions</th></tr></thead>
+    <tbody>
+      {% for a in page.object_list %}
+      <tr>
+        <td>{% if a.status == "completed" %}<input type="checkbox" name="ids" value="{{ a.pk }}" form="compare-form" class="compare-check h-4 w-4 accent-indigo-500" aria-label="Select for comparison">{% endif %}</td>
+        <td class="max-w-[14rem]"><span class="block truncate font-medium text-white">{{ a.repository_full_name }}</span><span class="block truncate text-xs text-slate-500">{{ a.repository_url }}</span></td>
+        <td class="max-w-sm"><span class="block truncate text-slate-500 line-through">{{ a.old_requirement }}</span><span class="block truncate">{{ a.new_requirement }}</span></td>
+        <td>{% if a.status == "completed" %}<span class="badge bg-emerald-500/15 text-emerald-300 ring-emerald-500/40">Completed</span>{% elif a.status == "failed" %}<span class="badge bg-rose-500/15 text-rose-300 ring-rose-500/40" title="{{ a.error_message }}">Failed</span>{% else %}<span class="badge bg-indigo-500/15 text-indigo-300 ring-indigo-500/40">{{ a.get_status_display }}</span>{% endif %}</td>
+        <td>{% if a.risk %}<span class="badge {{ a.risk.risk_level|level_badge }}">{{ a.risk.risk_level }}</span>{% else %}–{% endif %}</td>
+        <td>{% if a.risk %}{{ a.risk.impact_score }}{% else %}–{% endif %}</td>
+        <td class="whitespace-nowrap text-xs text-slate-400">{{ a.created_at|date:"d M Y, H:i" }}</td>
+        <td class="whitespace-nowrap text-right">
+          <div class="flex justify-end gap-2">
+            {% if a.status == "completed" %}<a href="{% url 'analyzer:result' a.pk %}" class="btn-secondary px-3 py-1.5">View</a>
+            {% elif a.status == "failed" %}<a href="{% url 'analyzer:result' a.pk %}" class="btn-secondary px-3 py-1.5">Details</a>
+            {% else %}<a href="{% url 'analyzer:progress' a.pk %}" class="btn-secondary px-3 py-1.5">Progress</a>{% endif %}
+            <a href="{% url 'analyzer:new_analysis' %}?rerun={{ a.pk }}" class="btn-secondary px-3 py-1.5">Re-run</a>
+            {% if a.is_finished %}
+            <form method="post" action="{% url 'analyzer:delete' a.pk %}" data-confirm="Delete this analysis permanently?">{% csrf_token %}<button type="submit" class="btn-danger px-3 py-1.5">Delete</button></form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.has_other_pages %}
+<div class="mt-4 flex items-center justify-center gap-2 text-sm">
+  {% if page.has_previous %}<a class="btn-secondary" href="?page={{ page.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">← Previous</a>{% endif %}
+  <span class="px-3 text-slate-400">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn-secondary" href="?page={{ page.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="card text-center"><p class="text-slate-400">{% if q %}No analyses match “{{ q }}”.{% else %}No analyses yet.{% endif %}</p><a href="{% url 'analyzer:new_analysis' %}" class="btn-primary mt-4">Start a new analysis</a></div>
+{% endif %}
+{% endblock %}

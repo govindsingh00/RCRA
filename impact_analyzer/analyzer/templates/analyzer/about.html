@@ -1,0 +1,62 @@
+{% extends "analyzer/base.html" %}
+{% block title %}About — Impact Analyzer{% endblock %}
+{% block content %}
+<section class="relative overflow-hidden rounded-3xl border border-white/10 bg-navy-900/60 px-6 py-16 text-center sm:px-12">
+  <div class="bg-grid absolute inset-0"></div>
+  <div class="orb h-72 w-72 bg-indigo-600/30" style="top:-5rem;left:-5rem"></div>
+  <div class="orb h-72 w-72 bg-fuchsia-600/20" style="bottom:-5rem;right:-5rem;animation-delay:-6s"></div>
+  <div class="relative">
+    <span class="eyebrow reveal">About the project</span>
+    <h1 class="reveal text-4xl font-extrabold text-white sm:text-5xl">Requirement Change <span class="text-gradient animated-gradient">Impact &amp; Risk</span> Analyzer</h1>
+    <p class="reveal mx-auto mt-5 max-w-3xl text-lg text-slate-400">An MCA capstone project that helps software teams understand the effect of a requirement change on an existing codebase — which files, modules, dependencies, APIs and data components are affected, and how risky the change is.</p>
+  </div>
+</section>
+
+<section class="mt-16 grid gap-6 md:grid-cols-3">
+  <div class="glow-card reveal"><div class="icon-tile from-blue-500/30 to-blue-700/30">🎯</div><h2 class="font-semibold text-white">Objective</h2><p class="mt-2 text-sm text-slate-400">Turn a plain-language requirement change into an evidence-based list of affected code, with an impact score, risk level and effort estimate.</p></div>
+  <div class="glow-card reveal" style="--delay:100ms"><div class="icon-tile from-violet-500/30 to-violet-700/30">💡</div><h2 class="font-semibold text-white">Motivation</h2><p class="mt-2 text-sm text-slate-400">Change requests are often estimated without reading the code. Missed dependencies cause late surprises, bugs and schedule slips.</p></div>
+  <div class="glow-card reveal" style="--delay:200ms"><div class="icon-tile from-emerald-500/30 to-emerald-700/30">✅</div><h2 class="font-semibold text-white">Outcome</h2><p class="mt-2 text-sm text-slate-400">A working Django application that analyses real public GitHub repositories locally, safely and for free.</p></div>
+</section>
+
+<section class="mt-20">
+  <h2 class="section-title reveal text-center">System modules</h2>
+  <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for title, text in modules %}
+    <div class="reveal flex gap-4 rounded-2xl border border-white/10 bg-navy-900/70 p-5 transition hover:border-indigo-400/40" style="--delay:{{ forloop.counter0 }}0ms">
+      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-indigo-500/15 text-sm font-bold text-indigo-200">{{ forloop.counter }}</span>
+      <div><div class="font-semibold text-white">{{ title }}</div><div class="mt-1 text-sm text-slate-400">{{ text }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mt-20 grid gap-8 lg:grid-cols-2">
+  <div class="card reveal reveal-left">
+    <h2 class="card-title">Technology stack</h2>
+    <div class="table-wrap"><table class="table"><tbody>
+      {% for layer, tech in stack %}<tr><td class="font-medium text-white">{{ layer }}</td><td>{{ tech }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="card reveal reveal-right">
+    <h2 class="card-title">Scope &amp; limitations</h2>
+    <ul class="space-y-3 text-sm text-slate-300">
+      <li class="flex gap-3"><span class="text-emerald-400">✓</span>Public GitHub repositories (up to 100 MB / 5000 files by default).</li>
+      <li class="flex gap-3"><span class="text-emerald-400">✓</span>Python parsed with the AST; other languages with careful pattern matching.</li>
+      <li class="flex gap-3"><span class="text-emerald-400">✓</span>Optional local AI through Ollama; rule-based analysis always works.</li>
+      <li class="flex gap-3"><span class="text-amber-400">!</span>Dynamic imports and reflection can be missed by static analysis.</li>
+      <li class="flex gap-3"><span class="text-amber-400">!</span>Frontend-to-backend API links are inferred and marked as such.</li>
+      <li class="flex gap-3"><span class="text-amber-400">!</span>Scores are heuristic planning estimates, not exact predictions.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="reveal mt-20 rounded-3xl border border-white/10 bg-gradient-to-br from-blue-600/20 via-violet-600/10 to-fuchsia-600/20 p-10 text-center">
+  <h2 class="text-2xl font-bold text-white sm:text-3xl">Want to see it in action?</h2>
+  <p class="mx-auto mt-3 max-w-xl text-slate-300">Try the bundled demo repository or any public GitHub project.</p>
+  <div class="mt-6 flex flex-wrap justify-center gap-3">
+    {% if user.is_authenticated %}<a href="{% url 'analyzer:new_analysis' %}" class="btn-primary px-6 py-3">Start a new analysis →</a>
+    {% else %}<a href="{% url 'analyzer:signup' %}" class="btn-primary px-6 py-3">Create a free account →</a>{% endif %}
+    <a href="{% url 'analyzer:contact' %}" class="btn-secondary px-6 py-3">Contact us</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "analyzer/base.html" %}
+{% load analyzer_extras %}
+{% block title %}Repository · {{ analysis.repository_full_name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+  <div><p class="stat-label">Repository details</p><h1 class="mt-1 break-all text-2xl font-bold text-white">{{ analysis.repository_full_name }}</h1>{% if repo.description %}<p class="mt-1 text-sm text-slate-400">{{ repo.description }}</p>{% endif %}</div>
+  <a href="{% url 'analyzer:result' analysis.pk %}" class="btn-secondary">← Back to results</a>
+</div>
+<section class="grid grid-cols-2 gap-4 md:grid-cols-4">
+  <div class="card p-5"><p class="stat-label">Total files</p><p class="stat-value">{{ scan.total_files }}</p></div>
+  <div class="card p-5"><p class="stat-label">Source files</p><p class="stat-value">{{ scan.source_files }}</p></div>
+  <div class="card p-5"><p class="stat-label">Directories</p><p class="stat-value">{{ scan.directory_count }}</p></div>
+  <div class="card p-5"><p class="stat-label">Size scanned</p><p class="stat-value text-xl">{{ scan.total_bytes|filesize }}</p></div>
+</section>
+<section class="mt-6 grid gap-6 lg:grid-cols-3">
+  <div class="card">
+    <h2 class="card-title">Repository information</h2>
+    <dl class="space-y-2 text-sm">
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Owner</dt><dd>{{ analysis.repository_owner }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Name</dt><dd>{{ analysis.repository_name }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Default branch</dt><dd>{{ repo.default_branch|default:"–" }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Retrieved via</dt><dd>{{ repo.retrieval_method }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">GitHub stars</dt><dd>{{ repo.stars|default_if_none:"–" }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Reported size</dt><dd>{% if repo.size_kb %}{{ repo.size_kb }} KB{% else %}–{% endif %}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-400">Test files</dt><dd>{{ scan.test_file_count }}</dd></div>
+    </dl>
+  </div>
+  <div class="card">
+    <h2 class="card-title">Languages</h2>
+    <ul class="space-y-2 text-sm">{% for l in scan.languages %}<li><div class="flex justify-between"><span>{{ l.language }}</span><span class="text-slate-400">{{ l.files }} file{{ l.files|pluralize }} · {{ l.percent }}%</span></div><div class="mt-1 h-1.5 rounded-full bg-white/10"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-violet-500" style="width: {{ l.percent }}%"></div></div></li>{% empty %}<li class="text-slate-500">No recognised languages.</li>{% endfor %}</ul>
+  </div>
+  <div class="card">
+    <h2 class="card-title">File extensions</h2>
+    <div class="flex flex-wrap gap-1.5">{% for e in scan.extensions %}<span class="badge bg-white/5 text-slate-300 ring-white/10">{{ e.extension }} · {{ e.count }}</span>{% endfor %}</div>
+    {% if scan.ignored_directories %}<p class="stat-label mt-5">Ignored directories</p><div class="mt-2 flex flex-wrap gap-1.5">{% for name, count in scan.ignored_directories.items %}<span class="code">{{ name }} ×{{ count }}</span>{% endfor %}</div>{% endif %}
+    {% if scan.skipped %}<p class="stat-label mt-5">Skipped files</p><ul class="mt-2 text-xs text-slate-400">{% for reason, count in scan.skipped.items %}<li>{{ reason }}: {{ count }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+</section>
+<section class="mt-6 grid gap-6 lg:grid-cols-2">
+  <div class="card"><h2 class="card-title">Directory structure</h2><pre class="max-h-96 overflow-auto rounded-xl bg-black/30 p-4 font-mono text-xs leading-relaxed text-slate-300">{% include "analyzer/_tree.html" with node=scan.directory_tree depth=0 %}</pre></div>
+  <div class="space-y-6">
+    <div class="card"><h2 class="card-title">Dependency files</h2><ul class="space-y-1 font-mono text-xs">{% for f in scan.dependency_files %}<li>{{ f }}</li>{% empty %}<li class="font-sans text-slate-500">None found.</li>{% endfor %}</ul></div>
+    <div class="card"><h2 class="card-title">Configuration files</h2><ul class="max-h-48 space-y-1 overflow-auto font-mono text-xs">{% for f in scan.config_files %}<li>{{ f }}</li>{% empty %}<li class="font-sans text-slate-500">None found.</li>{% endfor %}</ul></div>
+    <div class="card"><h2 class="card-title">Test files</h2><ul class="max-h-48 space-y-1 overflow-auto font-mono text-xs">{% for f in scan.test_files %}<li>{{ f }}</li>{% empty %}<li class="font-sans text-slate-500">None found.</li>{% endfor %}</ul></div>
+  </div>
+</section>
+<section class="card mt-6">
+  <h2 class="card-title">All dependencies ({{ dependencies|length }})</h2>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Ecosystem</th><th>Version</th><th>Declared</th><th>Imported</th><th>Relevance</th></tr></thead><tbody>
+  {% for d in dependencies %}<tr><td class="font-mono text-xs text-white">{{ d.name }}</td><td>{{ d.get_dependency_type_display }}</td><td class="text-xs">{{ d.version|default:"–" }}</td><td>{% if d.declared %}✓ <span class="text-xs text-slate-500">{{ d.related_file }}</span>{% else %}–{% endif %}</td><td>{% if d.imported %}✓{% else %}–{% endif %}</td><td>{{ d.get_relevance_display }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-slate-500">No dependencies detected.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if meta.parse_notes %}<details class="mt-4 text-xs text-slate-400"><summary class="cursor-pointer">Parser notes ({{ meta.parse_notes|length }})</summary><ul class="mt-2 list-disc pl-5">{% for n in meta.parse_notes %}<li>{{ n }}</li>{% endfor %}</ul></details>{% endif %}
+</section>
+{% endblock %}

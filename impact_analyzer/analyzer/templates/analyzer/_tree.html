@@ -1,0 +1,2 @@
+{% load analyzer_extras %}{% for item in node %}{{ depth|indent }}{% if item.children is not None %}▸ {% else %}  {% endif %}{{ item.name }}
+{% if item.children %}{% include "analyzer/_tree.html" with node=item.children depth=depth|add:1 %}{% endif %}{% endfor %}

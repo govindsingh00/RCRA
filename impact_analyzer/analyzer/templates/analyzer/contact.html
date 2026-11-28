@@ -1,0 +1,36 @@
+{% extends "analyzer/base.html" %}
+{% block title %}Contact Us — Impact Analyzer{% endblock %}
+{% block content %}
+<div class="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+  <div>
+    <span class="eyebrow reveal">Contact us</span>
+    <h1 class="reveal text-4xl font-extrabold text-white sm:text-5xl">Let's <span class="text-gradient animated-gradient">talk</span>.</h1>
+    <p class="reveal mt-4 text-lg text-slate-400">Questions about the analyzer, feedback on a result, or a feature idea? Send us a message — we read every one.</p>
+    <div class="mt-10 space-y-4">
+      <div class="glow-card reveal flex gap-4 p-5"><div class="icon-tile mb-0 from-blue-500/30 to-blue-700/30">💬</div><div><div class="font-semibold text-white">Feedback on a result</div><div class="text-sm text-slate-400">Include the repository URL and both requirements so we can reproduce it.</div></div></div>
+      <div class="glow-card reveal flex gap-4 p-5" style="--delay:100ms"><div class="icon-tile mb-0 from-violet-500/30 to-violet-700/30">🛠️</div><div><div class="font-semibold text-white">Setup help</div><div class="text-sm text-slate-400">Running on Windows? See the README or tell us the exact error message.</div></div></div>
+      <div class="glow-card reveal flex gap-4 p-5" style="--delay:200ms"><div class="icon-tile mb-0 from-emerald-500/30 to-emerald-700/30">🎓</div><div><div class="font-semibold text-white">Academic project</div><div class="text-sm text-slate-400">Built as an MCA capstone project. Reviewers and faculty are welcome to reach out.</div></div></div>
+    </div>
+  </div>
+  <div class="reveal reveal-right">
+    <div class="gradient-border">
+      <form method="post" class="rounded-[calc(1.5rem-1px)] bg-navy-900 p-6 sm:p-8" novalidate>
+        {% csrf_token %}
+        <h2 class="mb-6 text-xl font-semibold text-white">Send a message</h2>
+        {% if form.non_field_errors %}<div class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="grid gap-5 sm:grid-cols-2">
+          {% for field in form %}
+          <div class="{% if field.name == 'message' or field.name == 'subject' %}sm:col-span-2{% endif %}">
+            <label for="{{ field.id_for_label }}" class="label">{{ field.label }}</label>
+            {{ field }}
+            {% for e in field.errors %}<p class="mt-1 text-sm text-rose-300">{{ e }}</p>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn-primary mt-6 w-full py-3">Send message →</button>
+        <p class="mt-3 text-center text-xs text-slate-500">Messages are stored securely and read by the project team.</p>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
