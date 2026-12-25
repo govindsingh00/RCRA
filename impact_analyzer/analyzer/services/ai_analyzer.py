@@ -17,8 +17,8 @@ from .requirement_analyzer import build_term_pattern, identifier_text
 from .security import redact_secrets
 
 logger = logging.getLogger("analyzer")
-MAX_SNIPPET_CHARS = 6000
-MAX_FILES_IN_PROMPT = 15
+MAX_SNIPPET_CHARS = 3000
+MAX_FILES_IN_PROMPT = 10
 
 
 class AIUnavailable(Exception):
@@ -61,7 +61,7 @@ def collect_snippets(impact, scan, req, max_chars=MAX_SNIPPET_CHARS):
     files = scan.by_path()
     patterns = [build_term_pattern(t) for t in req.primary_terms[:6]]
     out, used = [], 0
-    for fi in impact.files[:6]:
+    for fi in impact.files[:4]:
         sf = files.get(fi.path)
         if not sf or sf.content is None or sf.is_sensitive:
             continue
@@ -73,7 +73,7 @@ def collect_snippets(impact, scan, req, max_chars=MAX_SNIPPET_CHARS):
                 keep.update(range(max(0, i - 1), min(len(lines), i + 2)))
         if not keep:
             keep = set(range(min(10, len(lines))))
-        selected = [f"{n + 1}: {lines[n][:160]}" for n in sorted(keep)[:30]]
+        selected = [f"{n + 1}: {lines[n][:160]}" for n in sorted(keep)[:20]]
         snippet = redact_secrets("\n".join(selected))
         if used + len(snippet) > max_chars:
             break
@@ -189,14 +189,14 @@ def run_ai_assessment(config, req, scan, scan_summary, impact, risk):
         data = _request(
             f"{base}/api/generate",
             {"model": config["model"], "prompt": prompt, "stream": False, "format": "json",
-             "options": {"temperature": 0.2, "num_ctx": 8192}},
-            timeout=config.get("timeout", 120),
+             "options": {"temperature": 0.2, "num_ctx": 4096, "num_predict": 900}},
+            timeout=config.get("timeout", 300),
         )
         assessment = parse_ai_response(data.get("response", ""), [f.path for f in impact.files])
     except AIUnavailable as exc:
         return {"used": False, "status": "invalid_response", "message": f"{exc} Rule-based analysis was used."}
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        logger.warning("Ollama request failed: %s", exc.__class__.__name__)
+        logger.warning("Ollama request failed: %s: %s", exc.__class__.__name__, exc)
         return {"used": False, "status": "unavailable", "message": "The AI request failed or timed out. Rule-based analysis was used."}
     assessment.update({"used": True, "status": "used", "model": config["model"],
                        "message": f"AI-assisted assessment generated locally by Ollama ({config['model']}).",

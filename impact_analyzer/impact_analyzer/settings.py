@@ -170,7 +170,7 @@ OLLAMA = {
     "ENABLED": env_bool("OLLAMA_ENABLED", True),
     "URL": os.environ.get("OLLAMA_URL", "http://localhost:11434"),
     "MODEL": os.environ.get("OLLAMA_MODEL", "llama3.2:3b"),
-    "TIMEOUT_SECONDS": env_int("OLLAMA_TIMEOUT_SECONDS", 120),
+    "TIMEOUT_SECONDS": env_int("OLLAMA_TIMEOUT_SECONDS", 300),
 }
 CSRF_FAILURE_VIEW = "analyzer.views.csrf_failure"
 
